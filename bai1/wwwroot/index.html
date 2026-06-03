@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Đặt chỗ (Reservations)</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        #loading {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <h2 class="mb-4">Danh sách Đặt chỗ</h2>
+
+        <!-- Form thêm mới -->
+        <div class="card mb-4">
+            <div class="card-header">Thêm mới Đặt chỗ</div>
+            <div class="card-body">
+                <form id="addReservationForm">
+                    <div class="mb-3">
+                        <label for="Name" class="form-label">Tên</label>
+                        <input type="text" class="form-control" id="Name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="StartLocation" class="form-label">Điểm Bắt Đầu</label>
+                        <input type="text" class="form-control" id="StartLocation" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="EndLocation" class="form-label">Điểm Kết Thúc</label>
+                        <input type="text" class="form-control" id="EndLocation" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Thêm mới</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Hiệu ứng Loading (Spinner Bootstrap) -->
+        <div id="loading" class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+
+        <!-- Bảng hiển thị dữ liệu -->
+        <table class="table table-bordered table-striped" id="reservationTable">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Tên</th>
+                    <th>Điểm Bắt Đầu</th>
+                    <th>Điểm Kết Thúc</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Dữ liệu sẽ được load qua AJAX -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const apiUrl = '/api/Reservation'; // Thay đổi thành api/Reservation để khớp với Route của Controller
+
+        // Hàm load dữ liệu
+        function loadReservations() {
+            // Hiển thị loading
+            $('#loading').show();
+            
+            $.ajax({
+                url: apiUrl,
+                type: 'GET',
+                dataType: 'json',
+                success: function (data) {
+                    var tbody = $('#reservationTable tbody');
+                    tbody.empty(); // Xóa dữ liệu cũ
+                    
+                    // Lặp qua mảng JSON và thêm vào bảng
+                    $.each(data, function (index, item) {
+                        tbody.append(`
+                            <tr>
+                                <td>${item.id}</td>
+                                <td>${item.name}</td>
+                                <td>${item.startLocation}</td>
+                                <td>${item.endLocation}</td>
+                            </tr>
+                        `);
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error('Lỗi khi lấy dữ liệu: ', error);
+                    alert('Không thể tải dữ liệu.');
+                },
+                complete: function () {
+                    // Ẩn loading khi xong
+                    $('#loading').hide();
+                }
+            });
+        }
+
+        // Gọi load dữ liệu khi trang vừa mở
+        $(document).ready(function () {
+            loadReservations();
+        });
+
+        // Hàm xử lý submit Form thêm mới
+        $('#addReservationForm').submit(function (e) {
+            e.preventDefault(); // Ngăn form reload lại trang
+
+            // Lấy dữ liệu từ Form
+            const reservationData = {
+                Name: $('#Name').val(),
+                StartLocation: $('#StartLocation').val(),
+                EndLocation: $('#EndLocation').val()
+            };
+
+            $('#loading').show(); // Bật loading khi đang thêm
+
+            // Gửi AJAX POST
+            $.ajax({
+                url: apiUrl,
+                type: 'POST',
+                contentType: 'application/json', // Bắt buộc khi dùng JSON.stringify
+                data: JSON.stringify(reservationData),
+                success: function (response) {
+                    // Reset form sau khi thêm thành công
+                    $('#addReservationForm')[0].reset();
+                    alert('Thêm thành công!');
+                    
+                    // TỰ ĐỘNG CẬP NHẬT BẢNG MÀ KHÔNG CẦN F5 TRÌNH DUYỆT:
+                    // Gọi lại hàm load dữ liệu để tải lại danh sách mới nhất
+                    loadReservations();
+                },
+                error: function (xhr, status, error) {
+                    console.error('Lỗi khi thêm mới: ', error);
+                    alert('Lỗi khi thêm mới: ' + error);
+                },
+                complete: function () {
+                    $('#loading').hide();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
